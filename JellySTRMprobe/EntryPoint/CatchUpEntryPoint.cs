@@ -170,9 +170,9 @@ public class CatchUpEntryPoint : IHostedService, IDisposable
             return;
         }
 
-        // Filter out items that already have media streams
+        // Filter out items that were already probed (external subtitle files alone don't count)
         var unprobed = items
-            .Where(item => item.GetMediaStreams().Count == 0)
+            .Where(item => !ProbeService.HasProbedStreams(item))
             .ToList();
 
         if (unprobed.Count == 0)

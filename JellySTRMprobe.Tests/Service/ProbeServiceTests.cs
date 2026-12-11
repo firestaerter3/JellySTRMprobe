@@ -9,6 +9,7 @@ using JellySTRMprobe.Service;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -480,6 +481,62 @@ public class ProbeServiceTests
         var result = _probeService.GetUnprobedItems(Array.Empty<Guid>());
 
         result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetUnprobedItems_IncludesStrmWithOnlyExternalSubtitles()
+    {
+        // The library scan registers an .srt next to the STRM as a stream without probing it.
+        var item = TestHelpers.CreateTestItemWithStreams(
+            "Subtitled STRM",
+            "/media/movie.strm",
+            new MediaStream { Type = MediaStreamType.Subtitle, IsExternal = true, Language = "fre", Codec = "subrip" });
+
+        SetupItemIds(item);
+
+        var result = _probeService.GetUnprobedItems(Array.Empty<Guid>());
+
+        result.Should().ContainSingle().Which.Name.Should().Be("Subtitled STRM");
+    }
+
+    [Fact]
+    public void GetUnprobedItems_ExcludesProbedStrms()
+    {
+        var probedVideo = TestHelpers.CreateTestItemWithStreams(
+            "Probed movie",
+            "/media/probed.strm",
+            new MediaStream { Type = MediaStreamType.Video, Codec = "h264" },
+            new MediaStream { Type = MediaStreamType.Audio, Codec = "aac" },
+            new MediaStream { Type = MediaStreamType.Subtitle, IsExternal = true, Codec = "subrip" });
+        var probedAudioOnly = TestHelpers.CreateTestItemWithStreams(
+            "Probed track",
+            "/media/track.strm",
+            new MediaStream { Type = MediaStreamType.Audio, Codec = "flac" });
+
+        SetupItemIds(probedVideo, probedAudioOnly);
+
+        var result = _probeService.GetUnprobedItems(Array.Empty<Guid>());
+
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void HasProbedStreams_IgnoresExternalStreams()
+    {
+        var none = TestHelpers.CreateTestItemWithStreams("None", "/a.strm");
+        var externalOnly = TestHelpers.CreateTestItemWithStreams(
+            "External only",
+            "/b.strm",
+            new MediaStream { Type = MediaStreamType.Subtitle, IsExternal = true },
+            new MediaStream { Type = MediaStreamType.Audio, IsExternal = true });
+        var embedded = TestHelpers.CreateTestItemWithStreams(
+            "Embedded",
+            "/c.strm",
+            new MediaStream { Type = MediaStreamType.Video });
+
+        ProbeService.HasProbedStreams(none).Should().BeFalse();
+        ProbeService.HasProbedStreams(externalOnly).Should().BeFalse();
+        ProbeService.HasProbedStreams(embedded).Should().BeTrue();
     }
 
     [Fact]

@@ -20,6 +20,8 @@
 | TC-1.1.3 | Returns all libraries when selection is empty | Items in multiple libraries, selection = [] | Returns all unprobed STRM items |
 | TC-1.1.4 | Returns empty list when no unprobed items | All items have media streams | Returns empty list |
 | TC-1.1.5 | Handles null path gracefully | Item with null path in results | Skips item, no exception |
+| TC-1.1.6 | Counts a STRM with only external subtitles as unprobed | .strm whose only stream is an external .srt | Returns the item |
+| TC-1.1.7 | Counts a STRM with embedded streams as probed | .strm with video/audio (+ external .srt); audio-only .strm with an audio stream | Returns empty list |
 
 #### 1.2 ProbeItemAsync
 
