@@ -48,6 +48,16 @@ public class ProbeService : IProbeService
         _logger = logger;
     }
 
+    /// <summary>
+    /// Whether the item has streams that only a probe can store: any stream that is not an external file.
+    /// The library scan registers external subtitle (and audio) files next to a STRM as streams without
+    /// probing it, so an item that has only those still needs a probe.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns><c>true</c> if the item has at least one stream that did not come from an external file.</returns>
+    internal static bool HasProbedStreams(BaseItem item)
+        => item.GetMediaStreams().Any(stream => !stream.IsExternal);
+
     /// <inheritdoc />
     public IReadOnlyList<BaseItem> GetUnprobedItems(Guid[] selectedLibraryIds)
     {
@@ -88,7 +98,7 @@ public class ProbeService : IProbeService
 
             if (item.Path != null
                 && item.Path.EndsWith(".strm", StringComparison.OrdinalIgnoreCase)
-                && item.GetMediaStreams().Count == 0)
+                && !HasProbedStreams(item))
             {
                 unprobedItems.Add(item);
             }
